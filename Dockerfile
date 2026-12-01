@@ -3,13 +3,16 @@
 # Build with the matching pgAdmin source tree as the context, for example:
 # docker build --pull -f Dockerfile ../pgadmin4
 ARG VERSION=9.18
-ARG PYTHON_IMAGE=python:3.15-alpine
-ARG ALPINE_IMAGE=alpine:3.24
+
+# Base images are written out on their FROM lines, not passed through ARGs:
+# Dependabot only reads literal FROM references, and these are the bases it is
+# meant to move. When Alpine moves, move the postgres builders' alpine suffix
+# with it; Dependabot leaves tag suffixes alone.
 
 ########################################################################
 # Build the JavaScript assets from source.
 ########################################################################
-FROM ${ALPINE_IMAGE} AS app-builder
+FROM alpine:3.24 AS app-builder
 
 RUN apk add --no-cache \
     autoconf \
@@ -153,7 +156,7 @@ RUN --mount=type=bind,source=.git,target=/pgadmin4/.git \
 # patched releases. Security floors protect packages fixed after pgAdmin's
 # release tag was cut.
 ########################################################################
-FROM ${PYTHON_IMAGE} AS python-builder
+FROM python:3.15-alpine AS python-builder
 
 COPY requirements.txt /tmp/requirements.txt
 
@@ -291,7 +294,7 @@ FROM postgres:16-alpine3.24 AS pg16-builder
 FROM postgres:17-alpine3.24 AS pg17-builder
 FROM postgres:18-alpine3.24 AS pg18-builder
 
-FROM ${ALPINE_IMAGE} AS tools-builder
+FROM alpine:3.24 AS tools-builder
 
 COPY --from=pg14-builder /usr/local/bin/pg_dump /usr/local/pgsql/pgsql-14/
 COPY --from=pg14-builder /usr/local/bin/pg_dumpall /usr/local/pgsql/pgsql-14/
@@ -367,10 +370,9 @@ EOF
 ########################################################################
 # Assemble a patched runtime with only application runtime dependencies.
 ########################################################################
-FROM ${PYTHON_IMAGE} AS runtime
+FROM python:3.15-alpine AS runtime
 
 ARG VERSION
-ARG PYTHON_IMAGE
 ARG SOURCE_REVISION=""
 # Fingerprint of every input that can change this image's contents. The publish
 # workflow compares it against the published image to avoid pushing a rebuild
@@ -394,7 +396,7 @@ LABEL summary="$SUMMARY" \
     org.opencontainers.image.revision="$SOURCE_REVISION" \
     org.opencontainers.image.vendor="fyannk" \
     org.opencontainers.image.version="$VERSION" \
-    org.opencontainers.image.base.name="$PYTHON_IMAGE" \
+    org.opencontainers.image.base.name="python:3.15-alpine" \
     io.fyannk.pgadmin.variant="hardened" \
     io.fyannk.pgadmin.inputs="$BUILD_INPUTS" \
     vendor="fyannk" \
