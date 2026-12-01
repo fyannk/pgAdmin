@@ -293,6 +293,7 @@ FROM postgres:15-alpine3.24 AS pg15-builder
 FROM postgres:16-alpine3.24 AS pg16-builder
 FROM postgres:17-alpine3.24 AS pg17-builder
 FROM postgres:18-alpine3.24 AS pg18-builder
+FROM postgres:19-alpine3.24 AS pg19-builder
 
 FROM alpine:3.24 AS tools-builder
 
@@ -316,14 +317,22 @@ COPY --from=pg18-builder /usr/local/bin/pg_dump /usr/local/pgsql/pgsql-18/
 COPY --from=pg18-builder /usr/local/bin/pg_dumpall /usr/local/pgsql/pgsql-18/
 COPY --from=pg18-builder /usr/local/bin/pg_restore /usr/local/pgsql/pgsql-18/
 COPY --from=pg18-builder /usr/local/bin/psql /usr/local/pgsql/pgsql-18/
-COPY --from=pg18-builder /usr/local/lib/libpq.so.5.18 /usr/local/lib/libpq-oauth-18.so /usr/local/pgsql-lib/
+COPY --from=pg19-builder /usr/local/bin/pg_dump /usr/local/pgsql/pgsql-19/
+COPY --from=pg19-builder /usr/local/bin/pg_dumpall /usr/local/pgsql/pgsql-19/
+COPY --from=pg19-builder /usr/local/bin/pg_restore /usr/local/pgsql/pgsql-19/
+COPY --from=pg19-builder /usr/local/bin/psql /usr/local/pgsql/pgsql-19/
+# One libpq serves every client above, so it has to be the newest major's:
+# libpq is backward compatible, but a newer psql or pg_dump may call functions
+# an older libpq does not export. From 19 the OAuth module libpq loads on
+# demand is libpq-oauth.so, no longer named after the major.
+COPY --from=pg19-builder /usr/local/lib/libpq.so.5.19 /usr/local/lib/libpq-oauth.so /usr/local/pgsql-lib/
 
 # The official postgres images build PostgreSQL from source, so these files
 # carry no package record and a scanner reports nothing for them. Each one gets
 # an ELF package note (https://systemd.io/ELF_PACKAGE_METADATA/), which syft's
 # default image catalogers read, naming it postgresql at the version compiled
 # into it. The CPE is what grype matches PostgreSQL advisories on. libpq has no
-# version string of its own and comes from the same build as pgsql-18/psql.
+# version string of its own and comes from the same build as pgsql-19/psql.
 RUN apk add --no-cache binutils && sh -eu <<'EOF'
 note() {
   file="$1"
@@ -361,7 +370,7 @@ for dir in /usr/local/pgsql/pgsql-*; do
   done
 done
 
-version="$(compiled_version /usr/local/pgsql/pgsql-18/psql)"
+version="$(compiled_version /usr/local/pgsql/pgsql-19/psql)"
 for file in /usr/local/pgsql-lib/*; do
   note "$file" "$version"
 done
@@ -422,8 +431,8 @@ COPY --from=python-builder /venv /venv
 COPY --from=tools-builder /usr/local/pgsql /usr/local/
 COPY --from=tools-builder /usr/local/pgsql-lib/ /usr/lib/
 
-RUN ln -s libpq.so.5.18 /usr/lib/libpq.so.5 && \
-  ln -s libpq.so.5.18 /usr/lib/libpq.so
+RUN ln -s libpq.so.5.19 /usr/lib/libpq.so.5 && \
+  ln -s libpq.so.5.19 /usr/lib/libpq.so
 
 WORKDIR /pgadmin4
 
