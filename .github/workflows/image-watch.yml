@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Install grype
         id: grype
-        uses: anchore/scan-action/download-grype@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
 
       - name: Open, update or close the tracking issue
         env:
@@ -105,7 +105,7 @@ jobs:
 
       - name: Fixable findings
         id: full
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: pgadmin-ci:hardened
           fail-build: false
@@ -113,7 +113,7 @@ jobs:
           output-format: sarif
 
       - name: Publish to code scanning
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: ${{ steps.full.outputs.sarif }}
           category: grype-hardened
