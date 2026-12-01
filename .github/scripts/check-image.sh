@@ -122,7 +122,7 @@ echo "::endgroup::"
 echo "::group::PostgreSQL client utilities run"
 if ! docker run --rm --entrypoint sh "${image}" -c '
   set -e
-  for major in 14 15 16 17 18; do
+  for major in 14 15 16 17 18 19; do
     for tool in pg_dump pg_dumpall pg_restore psql; do
       out="$("/usr/local/pgsql-${major}/${tool}" --version)"
       echo "${out}"

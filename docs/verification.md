@@ -22,8 +22,8 @@ The hardened variant also:
 - keeps `pip` and `wheel` out of the runtime virtual environment, and carries
   no other pip either: the base image's own is removed, since the venv can
   import from system site-packages;
-- ships the PostgreSQL 14–18 client utilities pgAdmin calls, each of which
-  runs and reports its own major version;
+- ships the PostgreSQL 14–19 client utilities, each of which runs and
+  reports its own major version;
 - boots on a read-only root filesystem behind a path prefix
   (`SCRIPT_NAME=/pgadmin`) with proxy-supplied identity, and answers
   `/pgadmin/misc/ping`.
