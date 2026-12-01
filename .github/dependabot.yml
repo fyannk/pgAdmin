@@ -22,8 +22,15 @@ updates:
     # never patched afterwards. The ARG VERSION defaults are only local-build
     # conveniences; CI resolves the release the same way the publish workflow
     # does.
+    #
+    # The postgres builders are one stage per supported major, so a major
+    # bump is never a bump: it would turn the 14 builder into a second 18
+    # builder. A new major is a new stage, added by hand.
     ignore:
       - dependency-name: dpage/pgadmin4
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
     commit-message:
       prefix: "build(deps)"
     groups:

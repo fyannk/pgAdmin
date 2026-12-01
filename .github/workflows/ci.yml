@@ -55,6 +55,14 @@ jobs:
           set -euo pipefail
           .github/scripts/base-images.sh Dockerfile
           .github/scripts/base-images.sh Dockerfile.upstream
+          # Dependabot moves FROM lines only, so the base.name label is a
+          # literal that has to follow the runtime stage's base by hand.
+          runtime="$(awk 'toupper($1) == "FROM" && tolower($NF) == "runtime" { print $2 }' Dockerfile)"
+          label="$(sed -nE 's/.*org\.opencontainers\.image\.base\.name="([^"]*)".*/\1/p' Dockerfile)"
+          if [[ -z "${runtime}" || "${runtime}" != "${label}" ]]; then
+            echo "::error file=Dockerfile::base.name label (${label:-missing}) does not match the runtime base (${runtime:-missing})"
+            exit 1
+          fi
 
       - name: Resolve pgAdmin version
         id: version
