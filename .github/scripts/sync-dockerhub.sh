@@ -141,16 +141,28 @@ for digest in "${!pending[@]}"; do
   fi
 done
 
-# Confirm through the Hub API, which costs no registry request.
-read_hub
+# Confirm through the Hub API, which costs no registry request. The API lags
+# the registry: right after a push it can still list a tag's previous digest,
+# so a mismatch is read again for about two minutes before it counts.
 wrong=0
-for digest in "${!pending[@]}"; do
-  for tag in ${pending[${digest}]}; do
-    if [[ "${hub[${tag}]:-}" != "${digest}" ]]; then
-      echo "::error::docker.io/${target}:${tag} is ${hub[${tag}]:-missing}, expected ${digest}"
-      wrong=$((wrong + 1))
-    fi
+for attempt in 1 2 3 4 5 6 7 8; do
+  read_hub
+  wrong=0
+  mismatches=()
+  for digest in "${!pending[@]}"; do
+    for tag in ${pending[${digest}]}; do
+      if [[ "${hub[${tag}]:-}" != "${digest}" ]]; then
+        mismatches+=("docker.io/${target}:${tag} is ${hub[${tag}]:-missing}, expected ${digest}")
+        wrong=$((wrong + 1))
+      fi
+    done
   done
+  [[ "${wrong}" -eq 0 || "${attempt}" -eq 8 ]] && break
+  echo "Docker Hub API still lists ${wrong} tag(s) at an older digest (attempt ${attempt}); reading again in 15s"
+  sleep 15
+done
+for mismatch in "${mismatches[@]}"; do
+  echo "::error::${mismatch}"
 done
 
 echo "Mirrored ${#pending[@]} image(s)."
