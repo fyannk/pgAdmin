@@ -113,8 +113,10 @@ EOF
 
 # Security floors for bundled npm packages fixed after pgAdmin's release tag was
 # cut, the npm counterpart of the Python floors below. They go in as yarn
-# resolutions, which pgAdmin already uses for the same purpose, and only for a
-# package upstream has not pinned itself: once it does, its choice wins. A floor
+# resolutions, which pgAdmin already uses for the same purpose. Where upstream
+# already has a resolution, a floor only raises a lower bound it set itself in
+# the same major (^, ~ or >=); an exact pin or anything else is upstream's
+# choice and wins, and so does a bound already at or above the floor. A floor
 # must be older than the npmMinimalAgeGate in .yarnrc.yml or the install fails.
 COPY <<'EOF' /usr/local/share/npm-security-floors.js
 const fs = require('fs');
@@ -122,17 +124,33 @@ const fs = require('fs');
 const floors = {
   'follow-redirects': '^1.16.2',
   'fast-uri': '^3.1.9',
+  ws: '^8.23.0',
 };
+
+// [major, minor, patch] of a ^, ~ or >= range's lower bound, else null.
+const lowerBound = (range) => {
+  const m = /^(?:\^|~|>=\s*)(\d+)\.(\d+)\.(\d+)$/.exec(range.trim());
+  return m ? m.slice(1).map(Number) : null;
+};
+const below = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 pkg.resolutions = pkg.resolutions || {};
 for (const [name, range] of Object.entries(floors)) {
-  if (pkg.resolutions[name]) {
-    console.log(`${name}: upstream resolution ${pkg.resolutions[name]} kept, floor ${range} skipped`);
+  const current = pkg.resolutions[name];
+  if (!current) {
+    pkg.resolutions[name] = range;
+    console.log(`${name}: floor ${range}`);
     continue;
   }
-  pkg.resolutions[name] = range;
-  console.log(`${name}: floor ${range}`);
+  const have = lowerBound(current);
+  const want = lowerBound(range);
+  if (have && want && have[0] === want[0] && below(have, want) < 0) {
+    pkg.resolutions[name] = range;
+    console.log(`${name}: upstream resolution ${current} raised to floor ${range}`);
+  } else {
+    console.log(`${name}: upstream resolution ${current} kept, floor ${range} skipped`);
+  }
 }
 fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
 EOF
