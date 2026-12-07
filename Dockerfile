@@ -1,8 +1,8 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 
 # Build with the matching pgAdmin source tree as the context, for example:
 # docker build --pull -f Dockerfile ../pgadmin4
-ARG VERSION=9.18
+ARG VERSION=9.19
 
 # Base images are written out on their FROM lines, not passed through ARGs:
 # Dependabot only reads literal FROM references, and these are the bases it is

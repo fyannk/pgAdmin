@@ -1,4 +1,4 @@
-ARG VERSION=9.18
+ARG VERSION=9.19
 FROM dpage/pgadmin4:${VERSION}
 
 ARG VERSION
@@ -27,6 +27,6 @@ LABEL summary="$SUMMARY" \
 # Upstream uses this separate Python binary solely to carry
 # CAP_NET_BIND_SERVICE. Removing it makes the entrypoint select ordinary Python
 # and default to port 8080/8443, while retaining all other upstream behavior.
-USER root
+USER 0
 RUN rm -f /usr/local/bin/python3-cap /venv/bin/python3-cap
-USER pgadmin
+USER 5050
