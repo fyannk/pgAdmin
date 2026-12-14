@@ -12,7 +12,7 @@ ARG VERSION=9.19
 ########################################################################
 # Build the JavaScript assets from source.
 ########################################################################
-FROM alpine:3.24 AS app-builder
+FROM alpine:3.25 AS app-builder
 
 RUN apk add --no-cache \
     autoconf \
@@ -313,7 +313,7 @@ FROM postgres:17-alpine3.24 AS pg17-builder
 FROM postgres:18-alpine3.24 AS pg18-builder
 FROM postgres:19-alpine3.24 AS pg19-builder
 
-FROM alpine:3.24 AS tools-builder
+FROM alpine:3.25 AS tools-builder
 
 COPY --from=pg14-builder /usr/local/bin/pg_dump /usr/local/pgsql/pgsql-14/
 COPY --from=pg14-builder /usr/local/bin/pg_dumpall /usr/local/pgsql/pgsql-14/
