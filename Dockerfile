@@ -118,8 +118,17 @@ EOF
 # the same major (^, ~ or >=); an exact pin or anything else is upstream's
 # choice and wins, and so does a bound already at or above the floor. A floor
 # must be older than the npmMinimalAgeGate in .yarnrc.yml or the install fails.
+#
+# A package locked at several majors gets per-major floors instead: one plain
+# resolution would force every major onto the floor's. Each lockfile entry of
+# that package below its own major's floor gets a resolution keyed by its
+# descriptors (name@npm:range), the form upstream uses for brace-expansion.
 COPY <<'EOF' /usr/local/share/npm-security-floors.js
 const fs = require('fs');
+
+const majorFloors = {
+  semver: ['5.7.3', '6.3.2', '7.8.6'],
+};
 
 const floors = {
   'follow-redirects': '^1.16.2',
@@ -150,6 +159,28 @@ for (const [name, range] of Object.entries(floors)) {
     console.log(`${name}: upstream resolution ${current} raised to floor ${range}`);
   } else {
     console.log(`${name}: upstream resolution ${current} kept, floor ${range} skipped`);
+  }
+}
+
+// yarn.lock entries: header line of quoted descriptors, then "  version: x.y.z".
+const lock = fs.readFileSync('yarn.lock', 'utf8');
+const entries = [...lock.matchAll(/^"?([^\n]+?)"?:\n  version: (\d+)\.(\d+)\.(\d+)\n/gm)];
+for (const [name, list] of Object.entries(majorFloors)) {
+  for (const floor of list) {
+    const want = floor.split('.').map(Number);
+    for (const [, header, ...v] of entries) {
+      const have = v.map(Number);
+      const descriptors = header.split(', ').filter((d) => d.startsWith(`${name}@npm:`));
+      if (!descriptors.length || have[0] !== want[0] || below(have, want) >= 0) continue;
+      for (const d of descriptors) {
+        if (pkg.resolutions[d]) {
+          console.log(`${d}: upstream resolution ${pkg.resolutions[d]} kept, floor ^${floor} skipped`);
+          continue;
+        }
+        pkg.resolutions[d] = `^${floor}`;
+        console.log(`${d}: locked ${have.join('.')}, floor ^${floor}`);
+      }
+    }
   }
 }
 fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
