@@ -128,6 +128,8 @@ const fs = require('fs');
 
 const majorFloors = {
   semver: ['5.7.3', '6.3.2', '7.8.6'],
+  'es-toolkit': ['1.53.1'],
+  domutils: ['4.1.0'],
 };
 
 const floors = {
