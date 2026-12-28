@@ -105,8 +105,15 @@ jobs:
           version="$(.github/scripts/resolve-pgadmin-version.sh)"
           git clone --depth 1 --branch "REL-${version/./_}" \
             https://github.com/pgadmin-org/pgadmin4.git pgadmin4
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "revision=$(git -C pgadmin4 rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+          # The runtime stage's apk upgrade comes after the BUILD_INPUTS arg, so
+          # a value that changes daily reruns it. A fixed value let the Actions
+          # cache keep older Alpine packages than the published image, and the
+          # scan then reported fixes the baseline already had as introduced.
+          {
+            echo "version=${version}"
+            echo "day=$(date -u +%F)"
+            echo "revision=$(git -C pgadmin4 rev-parse HEAD)"
+          } >> "${GITHUB_OUTPUT}"
 
       # Base images through Google's Docker Hub mirror, as in the publish,
       # so pull requests do not depend on Docker Hub's anonymous rate limit.
@@ -140,7 +147,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.source.outputs.version }}
             SOURCE_REVISION=${{ steps.source.outputs.revision }}
-            BUILD_INPUTS=ci
+            BUILD_INPUTS=ci-${{ steps.source.outputs.day }}
           push: false
           # Written straight to a tarball so the profile and scan jobs consume
           # the exact image this job produced rather than rebuilding it.
@@ -199,7 +206,11 @@ jobs:
           version="$(.github/scripts/resolve-pgadmin-version.sh)"
           git clone --depth 1 --branch "REL-${version/./_}" \
             https://github.com/pgadmin-org/pgadmin4.git pgadmin4
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          # Daily, as in the build job: reruns the runtime apk upgrade.
+          {
+            echo "version=${version}"
+            echo "day=$(date -u +%F)"
+          } >> "${GITHUB_OUTPUT}"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
         with:
@@ -215,7 +226,7 @@ jobs:
           platforms: linux/arm64
           build-args: |
             VERSION=${{ steps.source.outputs.version }}
-            BUILD_INPUTS=ci-arm64
+            BUILD_INPUTS=ci-arm64-${{ steps.source.outputs.day }}
           push: false
           cache-from: type=gha,scope=hardened-arm64
           cache-to: type=gha,mode=max,scope=hardened-arm64
