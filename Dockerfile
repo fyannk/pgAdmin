@@ -136,7 +136,7 @@ const majorFloors = {
 const floors = {
   'follow-redirects': '^1.16.2',
   'fast-uri': '^3.1.9',
-  ws: '^8.23.0',
+  ws: '^8.23.4',
 };
 
 // [major, minor, patch] of a ^, ~ or >= range's lower bound, else null.
